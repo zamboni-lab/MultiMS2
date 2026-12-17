@@ -681,6 +681,37 @@ def log_triplet_count(triplet_set: set[tuple[str, str, str]]) -> int:
     return count
 
 
+@app.function
+def log_positive_superset_count(group_inchikeys: dict[str, set[str]]) -> int:
+    """Log number of connectivity-level compounds present in all 6 positive modalities.
+
+    Parameters
+    ----------
+    group_inchikeys : dict[str, set[str]]
+        Mapping from normalized group string to set of InChIKey14 values.
+
+    Returns
+    -------
+    int
+        Superset count of InChIKey14 values present in all six positive modalities.
+    """
+    pos_groups = [
+        "cid_20.0_positive",
+        "cid_40.0_positive",
+        "cid_60.0_positive",
+        "ead_12.0_positive",
+        "ead_16.0_positive",
+        "ead_24.0_positive",
+    ]
+    if all(g in group_inchikeys for g in pos_groups):
+        shared = set.intersection(*(group_inchikeys[g] for g in pos_groups))
+        count = len(shared)
+    else:
+        count = 0
+    logger.info("TOTAL: %d compound(s) present in all 6 positive modalities", count)
+    return count
+
+
 @app.cell
 def _read():
     (
@@ -691,6 +722,7 @@ def _read():
         triplet_set,
     ) = read_consolidated_mgf(settings)
     log_triplet_count(triplet_set)
+    log_positive_superset_count(group_inchikeys)
     return (
         all_adduct_inchikey,
         all_inchikeys,

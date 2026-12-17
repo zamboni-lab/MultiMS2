@@ -431,6 +431,7 @@ with app.setup:
 def run_pipeline():
     """Main pipeline for generating TMAPs from spectral library files."""
 
+    # External spectral libraries compared: LIBGEN (EAD/HCD/UVPD MSPs) + MassBank (MassBank.msp_NIST)
     sources = [
         ("LIBGEN", "scratch/ead.msp"),
         ("LIBGEN", "scratch/hcd.msp"),
@@ -481,6 +482,7 @@ def run_pipeline():
             pl.Series("ring_atom_frac", ring_atom_frac),
             pl.Series("largest_ring_size", largest_ring_size),
             pl.Series("inchikey", inchikeys),
+            pl.Series("inchikey14", [ik[:14] if ik else None for ik in inchikeys]),
             pl.Series("selfies", selfies),
         ],
     )
@@ -503,6 +505,7 @@ def run_pipeline():
                 "ring_atom_frac",
                 "largest_ring_size",
                 "inchikey",
+                "inchikey14",
                 "selfies",
             ],
         ),
@@ -510,8 +513,31 @@ def run_pipeline():
         how="inner",
     )
 
-    # Build group assignments
-    group_map = df.group_by("inchikey").agg(
+    # Build group assignments on 14-char connectivity block (consistent with library stats),
+    # and log both connectivity (IK14) and full-InChIKey MultiMS2 overlap metrics.
+    import json
+
+    def compute_overlap_summary(key_col: str) -> dict[str, int]:
+        mm = set(df.filter(pl.col("source_group") == "MULTIMS2")[key_col].to_list())
+        ext = set(df.filter(pl.col("source_group") != "MULTIMS2")[key_col].to_list())
+        return {
+            "multims2_total": len(mm),
+            "external_total": len(ext),
+            "shared_with_external": len(mm & ext),
+            "multims2_only": len(mm - ext),
+        }
+
+    overlap_stats = {
+        "external_sources": ["LIBGEN (ead.msp, hcd.msp, uvpd.msp)", "MassBank (MassBank.msp_NIST)"],
+        "inchikey14": compute_overlap_summary("inchikey14"),
+        "full_inchikey": compute_overlap_summary("inchikey"),
+    }
+    os.makedirs("scratch", exist_ok=True)
+    with open("scratch/tmap_overlap_stats.json", "w", encoding="utf-8") as fh:
+        json.dump(overlap_stats, fh, indent=2)
+    logging.info("Library overlap stats (IK14 vs full IK): %s", overlap_stats)
+
+    group_map = df.group_by("inchikey14").agg(
         pl.col("source_group").unique().alias("groups"),
     )
     group_map = group_map.with_columns(pl.col("groups").list.len().alias("group_count"))
@@ -522,9 +548,9 @@ def run_pipeline():
         .alias("group"),
     )
 
-    df_unique_inchikeys = df.unique(subset=["inchikey"]).join(
-        group_map.select(["inchikey", "group"]),
-        on="inchikey",
+    df_unique_inchikeys = df.unique(subset=["inchikey14"]).join(
+        group_map.select(["inchikey14", "group"]),
+        on="inchikey14",
         how="inner",
     )
 
