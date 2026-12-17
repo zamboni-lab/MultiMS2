@@ -84,5 +84,5 @@ torch-scatter = ["torch"]
 [tool.uv.sources]
 # map4 was removed from the PyPI index; pin the identical 1.1.3 sdist by URL so the lock still resolves
 map4 = { url = "https://files.pythonhosted.org/packages/8b/af/545a02470b1124289092010bc80294f0316161e6611fa7c2312e7d59fffc/map4-1.1.3.tar.gz" }
-msbuddy = { git = "https://github.com/adafede/msbuddy" }
+msbuddy = { git = "https://github.com/adafede/msbuddy", rev = "1b4acdb68479f0b210d921763991d08ef13ac5aa" }
 tmap-silicon = { git = "https://github.com/afloresep/silicon-tmap-compatible" }

@@ -1,0 +1,47 @@
+{
+  "source_mgf": "data/multims2_spectra.mgf",
+  "total_spectra": 43728,
+  "connectivity_ik14": {
+    "unique_compounds": 2899,
+    "unique_compound_adduct_pairs": 4210,
+    "unique_compound_adduct_energy_triplets": 17170,
+    "compounds_in_all_6_positive_modalities": 744
+  },
+  "full_inchikey": {
+    "unique_compounds": 2924,
+    "unique_compound_adduct_pairs": 4229,
+    "unique_compound_adduct_energy_triplets": 17228
+  },
+  "thresholds": {
+    "min_precursor_height": 1000.0,
+    "min_precursor_purity": 0.9,
+    "min_signals": 3,
+    "min_explained_intensity": 0.4,
+    "min_explained_signals": 0.05,
+    "min_modalities": 3,
+    "modality_count_histogram": {
+      "3": 1853,
+      "4": 937,
+      "5": 713,
+      "6": 726
+    }
+  },
+  "quality_chimeric_counts": {
+    "MISSING_MAIN_SIGNAL": 3001,
+    "PASSED": 40727
+  },
+  "spectrum_id_uniqueness": {
+    "total_records": 43728,
+    "unique_global_spectrum_ids": 15121,
+    "duplicate_global_spectrum_ids": 28607,
+    "unique_filename_spectrum_id_pairs": 43728
+  },
+  "fragmentation_method_counts": {
+    "CID": 35673,
+    "EAD": 8055
+  },
+  "ionmode_counts": {
+    "negative": 11108,
+    "positive": 32620
+  }
+}

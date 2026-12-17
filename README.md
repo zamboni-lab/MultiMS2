@@ -305,11 +305,18 @@ uv run python notebooks/concatenate_spectra.py
 
 #### Modalities and Quality Filtering
 
-After this, spectra from all sub-libraries and modalities are concatenated by
-running:
+After this, spectra from all sub-libraries and modalities are concatenated and filtered by running:
 
 ```bash
-uv run python notebooks/filter_spectra_consistent.py
+uv run python notebooks/filter_spectra_consistent.py \
+  --min_precursor_height 1000.0 \
+  --min_precursor_purity 0.9 \
+  --min_signals 3 \
+  --min_explained_intensity 0.4 \
+  --min_explained_signals 0.05 \
+  --min_modalities 3 \
+  --min_intensity_ratio 0.8 \
+  --min_signals_ratio 0.4
 ```
 
 Only the spectra complying to the following rules are kept:
@@ -321,7 +328,7 @@ min_precursor_purity = 0.9
 min_signals = 3
 min_explained_intensity = 0.4
 min_explained_signals = 0.05
-min_modalities = 2
+min_modalities = 3
 min_intensity_ratio = 0.8
 min_signals_ratio = 0.4
 ```
@@ -370,6 +377,10 @@ unique feature IDs attributed using:
 uv run python notebooks/consolidate_spectra.py --instrument_name ZENOTOF7600 --data_curator ARutz
 ```
 
+Note on retained metadata flags:
+- **`QUALITY_CHIMERIC`**: Of the 43,728 released spectra, 40,727 carry `QUALITY_CHIMERIC=PASSED` and 3,001 carry `QUALITY_CHIMERIC=MISSING_MAIN_SIGNAL` (retained because the precursor ion was depleted at high collision energy or filtered out of MS2 while still passing precursor purity >= 0.9 and explained fragment checks).
+- **`SPECTRUM_ID`**: `SPECTRUM_ID` comes from the per-file MZmine feature export and is unique only within each `FILENAME` (`43,728` unique `(FILENAME, SPECTRUM_ID)` pairs vs `15,121` globally distinct `SPECTRUM_ID` integers). Downstream tools should key spectra on `(FILENAME, SPECTRUM_ID)` or `SOURCE_SCAN_USI`, not `SPECTRUM_ID` alone.
+
 #### MS-BUDDY[^5] Molecular Formula Annotation
 
 MS-BUDDY provides molecular formula annotation to further structural validation:
@@ -391,20 +402,24 @@ uv run msbuddy \
 
 ```bash
 uv run python notebooks/viz_upset.py
+python3 notebooks/check_release.py --check-stats
 ```
 
 ![](figures/combined_upset.svg)
 
-In the end:
+Counts generated from `data/multims2_spectra.mgf` into [`data/stats.json`](data/stats.json):
 
-- 2,899 unique compounds were recorded in
-  - 4,210 unique compound-adduct modalities,
-    - 17,170 unique compound-adduct-fragmentation modalities for a total of
-      - 43,728 spectra
+- **Connectivity level (14-character InChIKey first block)**:
+  - **2,899** unique compounds (**744** present across all 6 positive-mode modalities)
+  - **4,210** unique compound-adduct modalities (each with >= 3 fragmentation/energy modalities)
+  - **17,170** unique compound-adduct-fragmentation-energy modalities for a total of **43,728** spectra
+- **Full 27-character InChIKey**: **2,924** unique compounds, **4,229** compound-adduct modalities, **17,228** compound-adduct-energy triplets.
 
 ```bash
 uv run python notebooks/viz_msbuddy.py
 ```
+
+Note: raw intermediate `scratch/msbuddy/` outputs and `scratch/msbuddy_summary_results.tsv` are not committed in git due to repository size limits (`viz_msbuddy.py` supports regenerating directly from an archived `scratch/msbuddy_summary_results.tsv` and exports `scratch/msbuddy_group_stats.json`).
 
 ![](figures/msbuddy_main.svg)
 
@@ -412,7 +427,7 @@ uv run python notebooks/viz_msbuddy.py
 
 ![](figures/msbuddy_supp_2.svg)
 
-an additional TMAP visualization is also available:
+an additional TMAP visualization is also available (`viz_tmap.py` compares MultiMS2 against LIBGEN EAD/HCD/UVPD `.msp` and MassBank `MassBank.msp_NIST` at the 14-char InChIKey connectivity level when those scratch libraries are present):
 
 ![](figures/tmap.svg)
 
@@ -423,10 +438,11 @@ uv run python notebooks/viz_tmap.py
 
 ## GNPS[^6] export
 
-To export the TSV file required for GNPS libraries:
+To export the TSV file required for GNPS libraries and verify partition consistency:
 
 ```bash
 uv run python notebooks/convert_spectra_to_tsv.py --change_mzml_to_mzxml --split 10000
+python3 notebooks/check_release.py --check-stats
 ```
 
 This should then pass the validation at

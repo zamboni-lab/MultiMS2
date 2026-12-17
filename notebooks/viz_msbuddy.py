@@ -793,16 +793,37 @@ def build_combined_msbuddy_figure(df: pl.DataFrame):
 def _():
     mgf_path = Path("data/multims2_spectra.mgf")
     msbuddy_root = Path("scratch/msbuddy")
+    summary_tsv = Path("scratch/msbuddy_summary_results.tsv")
     if not mgf_path.exists():
         print(f"Warning: MGF file missing: {mgf_path}")
-    if not msbuddy_root.exists():
-        print(f"Warning: MSBuddy result root missing: {msbuddy_root}")
-    return mgf_path, msbuddy_root
+    if not msbuddy_root.exists() and summary_tsv.exists():
+        print(
+            f"Note: {msbuddy_root} absent; regenerating from archived summary {summary_tsv}",
+        )
+    elif not msbuddy_root.exists():
+        print(
+            f"Warning: both {msbuddy_root} and {summary_tsv} are missing; cannot load MSBuddy results",
+        )
+    return mgf_path, msbuddy_root, summary_tsv
 
 
 @app.cell
-def _process(mgf_path, msbuddy_root):
-    df = process_mgf(str(mgf_path), str(msbuddy_root))
+def _process(mgf_path, msbuddy_root, summary_tsv):
+    if msbuddy_root.exists():
+        df = process_mgf(str(mgf_path), str(msbuddy_root))
+    elif summary_tsv.exists():
+        df = pl.read_csv(summary_tsv, separator="\t")
+    else:
+        df = pl.DataFrame(
+            schema={
+                "mgf": pl.String,
+                "smiles": pl.String,
+                "formula": pl.String,
+                "estimated_prob": pl.Float64,
+                "explained_intensity": pl.Float64,
+                "explained_peaks": pl.Float64,
+            },
+        )
     return (df,)
 
 
@@ -838,9 +859,50 @@ def _filter(df):
     return (df_filtered,)
 
 
+@app.function
+def compute_msbuddy_group_stats(df_filtered: pl.DataFrame) -> dict:
+    """Compute per-group MSBuddy >0.9 probability shares and explained fractions."""
+    import json
+
+    if df_filtered.is_empty():
+        return {"groups": {}}
+
+    prob_col = (
+        "estimated_prob"
+        if "estimated_prob" in df_filtered.columns
+        else "estimated_probability"
+    )
+    groups: dict[str, dict] = {}
+    for mgf_name, sub in df_filtered.group_by("mgf", maintain_order=True):
+        key = str(mgf_name[0] if isinstance(mgf_name, tuple) else mgf_name)
+        entry: dict[str, float | int | None] = {"n_spectra": int(sub.height)}
+        if prob_col in sub.columns:
+            probs = sub[prob_col].drop_nulls()
+            entry["share_prob_gt_0_9"] = (
+                float((probs > 0.9).sum() / probs.len()) if probs.len() else None
+            )
+        for col in ("explained_intensity", "explained_peaks"):
+            if col in sub.columns:
+                vals = sub[col].drop_nulls()
+                entry[f"mean_{col}"] = float(vals.mean()) if vals.len() else None
+        groups[key] = entry
+    stats = {"groups": groups}
+    os.makedirs("scratch", exist_ok=True)
+    Path("scratch/msbuddy_group_stats.json").write_text(
+        json.dumps(stats, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return stats
+
+
 @app.cell
 def _plot(df_filtered):
-    df_filtered.write_csv("scratch/msbuddy_summary_results.tsv", separator="\t")
+    os.makedirs("scratch", exist_ok=True)
+    if not Path("scratch/msbuddy_summary_results.tsv").exists() and not df_filtered.is_empty():
+        df_filtered.write_csv("scratch/msbuddy_summary_results.tsv", separator="\t")
+    compute_msbuddy_group_stats(df_filtered)
+    if df_filtered.is_empty():
+        return None, None, None
     main_figure, supp_figure_1, supp_figure_2 = build_combined_msbuddy_figure(
         df_filtered,
     )
