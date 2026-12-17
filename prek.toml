@@ -14,7 +14,7 @@ hooks = [{ id = "deptry", language = "python", additional_dependencies = ["deptr
 
 [[repos]]
 repo = "https://github.com/asottile/pyupgrade"
-rev = "v3.21.2"
+rev = "v3.22.0"
 hooks = [{ id = "pyupgrade" }]
 
 [[repos]]
@@ -24,22 +24,22 @@ hooks = [{ id = "add-trailing-comma" }]
 
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "v0.16.4"
+rev = "v0.17.7"
 hooks = [{ id = "ruff-check", args = ["--fix"] }, { id = "ruff-format" }]
 
 [[repos]]
 repo = "https://github.com/tombi-toml/tombi-pre-commit"
-rev = "v1.4.1"
+rev = "v1.12.0"
 hooks = [{ id = "tombi-format" }, { id = "tombi-lint" }]
 
 [[repos]]
 repo = "https://github.com/crate-ci/typos"
-rev = "v1.49.0"
+rev = "v1.53.0"
 hooks = [{ id = "typos" }]
 
 [[repos]]
 repo = "https://github.com/astral-sh/uv-pre-commit"
-rev = "0.12.5"
+rev = "0.13.14"
 hooks = [{ id = "uv-lock" }]
 
 [[repos]]
@@ -48,10 +48,10 @@ hooks = [{ id = "ty-check", name = "ty-check", language = "python", entry = "ty 
 
 [[repos]]
 repo = "https://github.com/zizmorcore/zizmor-pre-commit"
-rev = "v1.29.0"
+rev = "v1.33.1"
 hooks = [{ id = "zizmor", entry = "zizmor --fix=all ." }]
 
 [[repos]]
 repo = "https://github.com/jolars/panache-pre-commit"
-rev = "v3.6.1"
+rev = "v3.20.1"
 hooks = [{ id = "panache-format" }, { id = "panache-lint" }]
