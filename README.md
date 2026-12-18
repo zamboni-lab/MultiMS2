@@ -286,15 +286,15 @@ Because of an issue during `.mzML` file conversion, `COLLISION_ENERGY` and
 `FRAGMENTATION_METHOD` are missing from negative CID files. To fix it, run:
 
 ```bash
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/nexus_neg_cid_20_batch_library.mgf CID 20.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/nexus_neg_cid_40_batch_library.mgf CID 40.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/nexus_neg_cid_60_batch_library.mgf CID 60.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/selleck_neg_cid_20_batch_library.mgf CID 20.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/selleck_neg_cid_40_batch_library.mgf CID 40.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/selleck_neg_cid_60_batch_library.mgf CID 60.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/msmls_neg_cid_20_batch_library.mgf CID 20.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/msmls_neg_cid_40_batch_library.mgf CID 40.0
-uv run python notebooks/edit_mgf_collision_fragmentation.py /Users/adrutz/Git/MultiMS2/scratch/msmls_neg_cid_60_batch_library.mgf CID 60.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/nexus_neg_cid_20_batch_library.mgf --frag_method CID --coll_energy 20.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/nexus_neg_cid_40_batch_library.mgf --frag_method CID --coll_energy 40.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/nexus_neg_cid_60_batch_library.mgf --frag_method CID --coll_energy 60.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/selleck_neg_cid_20_batch_library.mgf --frag_method CID --coll_energy 20.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/selleck_neg_cid_40_batch_library.mgf --frag_method CID --coll_energy 40.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/selleck_neg_cid_60_batch_library.mgf --frag_method CID --coll_energy 60.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/msmls_neg_cid_20_batch_library.mgf --frag_method CID --coll_energy 20.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/msmls_neg_cid_40_batch_library.mgf --frag_method CID --coll_energy 40.0
+uv run python notebooks/edit_mgf_collision_fragmentation.py --mgf_path scratch/msmls_neg_cid_60_batch_library.mgf --frag_method CID --coll_energy 60.0
 ```
 
 #### Concatenation
@@ -405,7 +405,7 @@ uv run python notebooks/viz_upset.py
 python3 notebooks/check_release.py --check-stats
 ```
 
-![](figures/combined_upset.svg)
+![](figures/upset_main.svg)
 
 Counts generated from `data/multims2_spectra.mgf` into [`data/stats.json`](data/stats.json):
 

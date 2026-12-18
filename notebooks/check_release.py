@@ -3,48 +3,25 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter, defaultdict
 import json
-from pathlib import Path
-import re
 import sys
+from collections import Counter, defaultdict
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+_NOTEBOOKS_DIR = Path(__file__).resolve().parent
+if str(_NOTEBOOKS_DIR) not in sys.path:
+    sys.path.insert(0, str(_NOTEBOOKS_DIR))
+
+from _mgf_common import (
+    TSV_COLUMNS,
+    format_tsv_row,
+    parse_mgf_blocks,
+)
+
+ROOT = _NOTEBOOKS_DIR.parent
 DEFAULT_MGF = ROOT / "data" / "multims2_spectra.mgf"
 DEFAULT_STATS = ROOT / "data" / "stats.json"
 
-TSV_COLUMNS = [
-    "FILENAME",
-    "SEQ",
-    "COMPOUND_NAME",
-    "COMPOUND_NAME_ORIGINAL",
-    "MOLECULEMASS",
-    "INSTRUMENT",
-    "IONSOURCE",
-    "EXTRACTSCAN",
-    "SMILES",
-    "SELFIES",
-    "INCHI",
-    "INCHIAUX",
-    "CHARGE",
-    "IONMODE",
-    "FRAGMENTATION_METHOD",
-    "COLLISION_ENERGY",
-    "ACQUISITION",
-    "EXACTMASS",
-    "DATACOLLECTOR",
-    "DATACURATOR",
-    "ADDUCT",
-    "LIBQUALITY",
-    "PI",
-    "SPECIES",
-    "CASNUMBER",
-    "PUBMED",
-    "STRAIN",
-    "INTEREST",
-    "GENUS",
-]
-NA_DEFAULTS = {"SPECIES", "CASNUMBER", "PUBMED", "STRAIN", "INTEREST", "GENUS"}
 POS_ALL_6 = (
     ("CID", "[20.0]", "positive"),
     ("CID", "[40.0]", "positive"),
@@ -53,37 +30,6 @@ POS_ALL_6 = (
     ("EAD", "[16.0]", "positive"),
     ("EAD", "[24.0]", "positive"),
 )
-
-
-def parse_mgf_blocks(mgf_path: Path) -> list[tuple[dict[str, str], int]]:
-    """Parse MGF blocks into (uppercase_metadata_dict, peak_count) pairs."""
-    blocks: list[tuple[dict[str, str], int]] = []
-    meta: dict[str, str] = {}
-    peak_count = 0
-    inside = False
-
-    with mgf_path.open("r", encoding="utf-8", errors="replace") as fh:
-        for raw_line in fh:
-            line = raw_line.strip()
-            if line.startswith("BEGIN IONS"):
-                inside = True
-                meta = {}
-                peak_count = 0
-            elif line.startswith("END IONS"):
-                inside = False
-                blocks.append((meta, peak_count))
-            elif inside and line:
-                if "=" in line:
-                    k, v = line.split("=", 1)
-                    key = k.strip().upper()
-                    if key == "DATA_COLLECTOR":
-                        key = "DATACOLLECTOR"
-                    elif key == "DATA_CURATOR":
-                        key = "DATACURATOR"
-                    meta[key] = v.strip()
-                else:
-                    peak_count += 1
-    return blocks
 
 
 def compute_stats_and_validate(
@@ -166,36 +112,7 @@ def compute_stats_and_validate(
             if ionmode == "positive":
                 pos_modalities_per_ik14[ik14].add((frag, ce, ionmode))
 
-        row: list[str] = []
-        for col in TSV_COLUMNS:
-            if col == "LIBQUALITY":
-                val = "1"
-            elif col == "SEQ":
-                val = "*..*"
-            elif col == "FILENAME":
-                val = fname
-                if val.lower().endswith(".mzml"):
-                    val = val[:-5] + ".mzXML"
-            elif col == "INSTRUMENT":
-                val = meta.get("INSTRUMENT_TYPE", meta.get("INSTRUMENT", ""))
-            elif col == "CHARGE":
-                m = re.search(r"-?\d+", meta.get("CHARGE", ""))
-                val = m.group(0) if m else ""
-            elif col == "IONMODE":
-                raw_val = meta.get("IONMODE", "")
-                val = raw_val.strip().capitalize() if raw_val else ""
-                if val not in {"Positive", "Negative"}:
-                    val = ""
-            elif col == "COMPOUND_NAME":
-                val = f"{meta.get('COMPOUND_NAME', '')}_{frag}_{ce}"
-            elif col == "COMPOUND_NAME_ORIGINAL":
-                val = meta.get("COMPOUND_NAME", "")
-            elif col in NA_DEFAULTS:
-                val = meta.get(col, "N/A")
-            else:
-                val = meta.get(col, "")
-            row.append(val)
-        tsv_lines.append("\t".join(row) + "\n")
+        tsv_lines.append(format_tsv_row(meta, change_mzml_to_mzxml=True))
 
     modality_hist = Counter(len(v) for v in modalities_per_pair.values())
     below_min = sum(1 for v in modalities_per_pair.values() if len(v) < min_modalities)
@@ -209,8 +126,13 @@ def compute_stats_and_validate(
         1 for mods in pos_modalities_per_ik14.values() if pos_all6_set.issubset(mods)
     )
 
+    try:
+        source_mgf = str(mgf_path.resolve().relative_to(ROOT.resolve()))
+    except ValueError:
+        source_mgf = str(mgf_path)
+
     stats = {
-        "source_mgf": str(mgf_path.relative_to(ROOT)),
+        "source_mgf": source_mgf,
         "total_spectra": len(blocks),
         "connectivity_ik14": {
             "unique_compounds": len(ik14_set),

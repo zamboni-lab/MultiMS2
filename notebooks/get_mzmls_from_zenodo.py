@@ -14,12 +14,20 @@ app = marimo.App(width="full")
 
 with app.setup:
     import os
+    import sys
     import zipfile
     from dataclasses import dataclass, field
+    from pathlib import Path
 
     import marimo as mo
     import pooch
     from simple_parsing import ArgumentParser
+
+    _NOTEBOOKS_DIR = Path(__file__).resolve().parent
+    if str(_NOTEBOOKS_DIR) not in sys.path:
+        sys.path.insert(0, str(_NOTEBOOKS_DIR))
+
+    from _mgf_common import safe_extract_zip
 
     @dataclass
     class Settings:
@@ -134,8 +142,7 @@ def download_zenodo_files(settings: Settings) -> dict:
 
             # Optionally unzip
             if settings.unzip and zipfile.is_zipfile(file_path):
-                with zipfile.ZipFile(file_path, "r") as zip_ref:
-                    zip_ref.extractall(settings.output_dir)
+                safe_extract_zip(file_path, settings.output_dir)
                 msg += " (unzipped)"
 
             results.append(msg)

@@ -778,25 +778,19 @@ def _plot(pd_sub_inchikeys, pd_sub_pairs):
     outdir.mkdir(parents=True, exist_ok=True)
     # Save to multiple formats; catch errors separately so one failing format doesn't stop others
     save_path = outdir / "upset_main"
-    try:
-        combined_chart.save(
-            str(save_path.with_suffix(".svg")),
-            format="svg",
-            background=None,
-        )
-        combined_chart.save(
-            str(save_path.with_suffix(".pdf")),
-            format="pdf",
-            background=None,
-        )
-        combined_chart.save(
-            str(save_path.with_suffix(".png")),
-            format="png",
-            background=None,
-        )
-        logger.info("Saved combined upset figures to %s.[svg|pdf|png]", save_path)
-    except Exception as exc:
-        logger.exception("Failed to save one or more chart outputs: %s", exc)
+    saved_formats: list[str] = []
+    for fmt in ("svg", "pdf", "png"):
+        try:
+            combined_chart.save(
+                str(save_path.with_suffix(f".{fmt}")),
+                format=fmt,
+                background=None,
+            )
+            saved_formats.append(fmt)
+        except Exception as exc:
+            logger.exception("Failed to save %s chart output (%s)", fmt, exc)
+    if saved_formats:
+        logger.info("Saved combined upset figures to %s.[%s]", save_path, "|".join(saved_formats))
     return (combined_chart,)
 
 
