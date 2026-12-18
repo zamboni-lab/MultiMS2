@@ -679,6 +679,35 @@ def make_match_plot(
 
 
 @app.function
+def _apply_msbuddy_theme(chart: alt.TopLevelMixin, legend_columns: int = 4):
+    """Apply consistent MultiMS2 Altair axis/legend theme to a chart."""
+    return (
+        chart.properties(background="none")
+        .configure_view(strokeWidth=0, fill=None)
+        .configure_axis(
+            labelFontSize=11,
+            titleFontSize=13,
+            labelFont="Arial",
+            titleFont="Arial",
+            labelColor="#4d4d4d",
+            titleColor="#4d4d4d",
+            gridColor="#4d4d4d",
+            gridOpacity=0.5,
+        )
+        .configure_legend(
+            labelFontSize=11,
+            titleFontSize=12,
+            labelFont="Arial",
+            titleFont="Arial",
+            labelColor="#4d4d4d",
+            titleColor="#4d4d4d",
+            orient="bottom",
+            columns=legend_columns,
+        )
+    )
+
+
+@app.function
 def build_combined_msbuddy_figure(df: pl.DataFrame):
     chart_width = 450
     chart_a = make_match_plot(
@@ -711,81 +740,12 @@ def build_combined_msbuddy_figure(df: pl.DataFrame):
         chart_width=chart_width,
     )
 
-    main_figure = (
-        alt.vconcat(chart_a, chart_b, chart_c)
-        .properties(background="none")
-        .configure_view(strokeWidth=0, fill=None)
-        .configure_axis(
-            labelFontSize=11,
-            titleFontSize=13,
-            labelFont="Arial",
-            titleFont="Arial",
-            labelColor="#4d4d4d",
-            titleColor="#4d4d4d",
-            gridColor="#4d4d4d",
-            gridOpacity=0.5,
-        )
-        .configure_legend(
-            labelFontSize=11,
-            titleFontSize=12,
-            labelFont="Arial",
-            titleFont="Arial",
-            labelColor="#4d4d4d",
-            titleColor="#4d4d4d",
-            orient="bottom",
-            columns=4,
-        )
+    main_figure = _apply_msbuddy_theme(
+        alt.vconcat(chart_a, chart_b, chart_c),
+        legend_columns=4,
     )
-
-    supp_figure_1 = (
-        chart_supp_1.properties(background="none")
-        .configure_view(strokeWidth=0, fill=None)
-        .configure_axis(
-            labelFontSize=11,
-            titleFontSize=13,
-            labelFont="Arial",
-            titleFont="Arial",
-            labelColor="#4d4d4d",
-            titleColor="#4d4d4d",
-            gridColor="#4d4d4d",
-            gridOpacity=0.5,
-        )
-        .configure_legend(
-            labelFontSize=11,
-            titleFontSize=12,
-            labelFont="Arial",
-            titleFont="Arial",
-            labelColor="#4d4d4d",
-            titleColor="#4d4d4d",
-            orient="bottom",
-            columns=4,
-        )
-    )
-
-    supp_figure_2 = (
-        chart_supp_2.properties(background="none")
-        .configure_view(strokeWidth=0, fill=None)
-        .configure_axis(
-            labelFontSize=11,
-            titleFontSize=13,
-            labelFont="Arial",
-            titleFont="Arial",
-            labelColor="#4d4d4d",
-            titleColor="#4d4d4d",
-            gridColor="#4d4d4d",
-            gridOpacity=0.5,
-        )
-        .configure_legend(
-            labelFontSize=11,
-            titleFontSize=12,
-            labelFont="Arial",
-            titleFont="Arial",
-            labelColor="#4d4d4d",
-            titleColor="#4d4d4d",
-            orient="bottom",
-            columns=1,
-        )
-    )
+    supp_figure_1 = _apply_msbuddy_theme(chart_supp_1, legend_columns=4)
+    supp_figure_2 = _apply_msbuddy_theme(chart_supp_2, legend_columns=1)
     return main_figure, supp_figure_1, supp_figure_2
 
 
@@ -821,7 +781,7 @@ def _process(mgf_path, msbuddy_root, summary_tsv):
                 "formula": pl.String,
                 "estimated_prob": pl.Float64,
                 "explained_intensity": pl.Float64,
-                "explained_peaks": pl.Float64,
+                "explained_peak_fraction": pl.Float64,
             },
         )
     return (df,)
@@ -862,8 +822,6 @@ def _filter(df):
 @app.function
 def compute_msbuddy_group_stats(df_filtered: pl.DataFrame) -> dict:
     """Compute per-group MSBuddy >0.9 probability shares and explained fractions."""
-    import json
-
     if df_filtered.is_empty():
         return {"groups": {}}
 
@@ -881,26 +839,26 @@ def compute_msbuddy_group_stats(df_filtered: pl.DataFrame) -> dict:
             entry["share_prob_gt_0_9"] = (
                 float((probs > 0.9).sum() / probs.len()) if probs.len() else None
             )
-        for col in ("explained_intensity", "explained_peaks"):
+        for col in ("explained_intensity", "explained_peak_fraction", "explained_peaks"):
             if col in sub.columns:
                 vals = sub[col].drop_nulls()
                 entry[f"mean_{col}"] = float(vals.mean()) if vals.len() else None
         groups[key] = entry
-    stats = {"groups": groups}
-    os.makedirs("scratch", exist_ok=True)
-    Path("scratch/msbuddy_group_stats.json").write_text(
-        json.dumps(stats, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    return stats
+    return {"groups": groups}
 
 
 @app.cell
 def _plot(df_filtered):
+    import json
+
     os.makedirs("scratch", exist_ok=True)
     if not Path("scratch/msbuddy_summary_results.tsv").exists() and not df_filtered.is_empty():
         df_filtered.write_csv("scratch/msbuddy_summary_results.tsv", separator="\t")
-    compute_msbuddy_group_stats(df_filtered)
+    stats = compute_msbuddy_group_stats(df_filtered)
+    Path("scratch/msbuddy_group_stats.json").write_text(
+        json.dumps(stats, indent=2) + "\n",
+        encoding="utf-8",
+    )
     if df_filtered.is_empty():
         return None, None, None
     main_figure, supp_figure_1, supp_figure_2 = build_combined_msbuddy_figure(
@@ -925,12 +883,12 @@ def _show_main(main_figure):
 
 
 @app.cell
-def _show_supp(supp_figure_1):
+def _show_supp_1(supp_figure_1):
     supp_figure_1
 
 
 @app.cell
-def _show_supp(supp_figure_2):
+def _show_supp_2(supp_figure_2):
     supp_figure_2
 
 

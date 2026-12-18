@@ -13,11 +13,22 @@ app = marimo.App(width="full")
 
 with app.setup:
     import os
-    import re
+    import sys
     from dataclasses import dataclass, field
+    from pathlib import Path
 
     import marimo as mo
     from simple_parsing import ArgumentParser
+
+    _NOTEBOOKS_DIR = Path(__file__).resolve().parent
+    if str(_NOTEBOOKS_DIR) not in sys.path:
+        sys.path.insert(0, str(_NOTEBOOKS_DIR))
+
+    from _mgf_common import (
+        TSV_COLUMNS,
+        format_tsv_row,
+        parse_mgf_blocks,
+    )
 
     @dataclass
     class Settings:
@@ -57,68 +68,6 @@ with app.setup:
 
 
 @app.function
-def read_text_fallback(path: str) -> list[str]:
-    """Read text file with encoding fallback.
-
-    Parameters
-    ----------
-    path : str
-        Path.
-
-    Returns
-    -------
-    List[str]
-        UTF-8 or Latin-1 fallback.
-    """
-    try:
-        with open(path, encoding="utf-8") as f:
-            return f.readlines()
-    except UnicodeDecodeError:
-        with open(path, encoding="latin-1") as f:
-            return f.readlines()
-
-
-@app.function
-def parse_mgf_file(path: str) -> list[dict]:
-    """Parse MGF into list of dictionaries with fields and peaks.
-
-    Parameters
-    ----------
-    path : str
-        Path.
-
-    Returns
-    -------
-    list[dict]
-        Parsed spectra blocks with metadata fields and peak lists.
-    """
-    lines = read_text_fallback(path)
-    blocks = []
-    cur_block = {}
-    peaks = []
-    inside = False
-
-    for line in lines:
-        line = line.strip()
-        if line.startswith("BEGIN IONS"):
-            inside = True
-            cur_block = {}
-            peaks = []
-        elif line.startswith("END IONS"):
-            inside = False
-            cur_block["PEAKS"] = peaks
-            blocks.append(cur_block)
-        elif inside:
-            if "=" in line:
-                k, v = line.split("=", 1)
-                cur_block[k.strip()] = v.strip()
-            else:
-                peaks.append(line)
-
-    return blocks
-
-
-@app.function
 def mgf_to_tsv(settings: Settings) -> dict:
     """Convert MGF to GNPS batch TSV format.
 
@@ -135,103 +84,20 @@ def mgf_to_tsv(settings: Settings) -> dict:
     if not os.path.exists(settings.input_mgf):
         return {"error": f"Input file not found: {settings.input_mgf}"}
 
-    blocks = parse_mgf_file(settings.input_mgf)
+    blocks = parse_mgf_blocks(settings.input_mgf)
     if not blocks:
         return {"error": "No spectra found in MGF."}
 
-    # TSV columns (GNPS format)
-    tsv_columns = [
-        "FILENAME",
-        "SEQ",
-        "COMPOUND_NAME",
-        # Keep track in case
-        "COMPOUND_NAME_ORIGINAL",
-        "MOLECULEMASS",
-        "INSTRUMENT",
-        "IONSOURCE",
-        "EXTRACTSCAN",
-        "SMILES",
-        "SELFIES",
-        "INCHI",
-        "INCHIAUX",
-        "CHARGE",
-        "IONMODE",
-        "FRAGMENTATION_METHOD",
-        "COLLISION_ENERGY",
-        "ACQUISITION",
-        "EXACTMASS",
-        "DATACOLLECTOR",
-        "DATACURATOR",
-        "ADDUCT",
-        "LIBQUALITY",
-        "PI",
-        "SPECIES",
-        "CASNUMBER",
-        "PUBMED",
-        "STRAIN",
-        "INTEREST",
-        "GENUS",
+    header = "\t".join(TSV_COLUMNS) + "\n"
+    tsv_lines = [
+        format_tsv_row(meta, change_mzml_to_mzxml=settings.change_mzml_to_mzxml)
+        for meta, _ in blocks
     ]
-
-    na_defaults = {"SPECIES", "CASNUMBER", "PUBMED", "STRAIN", "INTEREST", "GENUS"}
-    header = "\t".join(tsv_columns) + "\n"
-    tsv_lines = []
-
-    for blk in blocks:
-        normalized = {}
-        for k, v in blk.items():
-            key = k.upper()
-            if key == "DATA_COLLECTOR":
-                key = "DATACOLLECTOR"
-            elif key == "DATA_CURATOR":
-                key = "DATACURATOR"
-            normalized[key] = v
-
-        row = []
-        for col in tsv_columns:
-            if col == "LIBQUALITY":
-                val = "1"
-            elif col == "SEQ":
-                val = "*..*"
-            elif col == "FILENAME":
-                val = normalized.get("FILENAME", "")
-                if settings.change_mzml_to_mzxml and val.lower().endswith(".mzml"):
-                    val = val[:-5] + ".mzXML"
-            elif col == "INSTRUMENT":
-                val = normalized.get(
-                    "INSTRUMENT_TYPE",
-                    normalized.get("INSTRUMENT", ""),
-                )
-            elif col == "CHARGE":
-                raw_val = normalized.get("CHARGE", "")
-                m = re.search(r"-?\d+", raw_val)
-                val = m.group(0) if m else ""
-            elif col == "IONMODE":
-                raw_val = normalized.get("IONMODE", "")
-                val = raw_val.strip().capitalize() if raw_val else ""
-                if val not in {"Positive", "Negative"}:
-                    val = ""
-            elif col == "COMPOUND_NAME":
-                # Construct new COMPOUND_NAME: original + "_" + FRAGMENTATION_METHOD + "_" + COLLISION_ENERGY, on GNPS' people request
-                original_name = normalized.get("COMPOUND_NAME", "")
-                frag_method = normalized.get("FRAGMENTATION_METHOD", "")
-                collision_energy = normalized.get("COLLISION_ENERGY", "")
-                val = f"{original_name}_{frag_method}_{collision_energy}"
-            elif col == "COMPOUND_NAME_ORIGINAL":
-                # Store original COMPOUND_NAME
-                val = normalized.get("COMPOUND_NAME", "")
-            elif col in na_defaults:
-                val = normalized.get(col, "N/A")
-            else:
-                val = normalized.get(col, "")
-            row.append(val)
-
-        tsv_lines.append("\t".join(row) + "\n")
 
     if settings.dry_run:
         return {"spectra_total": len(blocks), "output_tsv": None}
 
-    os.makedirs(os.path.dirname(settings.output_tsv), exist_ok=True)
+    os.makedirs(os.path.dirname(settings.output_tsv) or ".", exist_ok=True)
 
     base, ext = os.path.splitext(settings.output_tsv)
     total_lines = len(tsv_lines)

@@ -1,5 +1,5 @@
 # /// script
-# requires-python = "==3.13.*"
+# requires-python = "==3.12.*"
 # dependencies = [
 #     "chebai>=1.1.0", # required by chebifier
 #     "chebai-graph>=1.0.0", # required by chebifier

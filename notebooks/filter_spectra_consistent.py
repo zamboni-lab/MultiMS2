@@ -1,5 +1,5 @@
 # /// script
-# requires-python = "==3.13.*"
+# requires-python = "==3.12.*"
 # dependencies = [
 #     "marimo",
 #     "simple_parsing==0.1.8",
@@ -178,8 +178,8 @@ def filter_spectra(
             if val is not None and val != "":
                 try:
                     row[orig] = conv(val)
-                except Exception:
-                    pass
+                except (ValueError, TypeError):
+                    continue
 
         # Add charge-matching field
         adduct = meta.get("adduct")
@@ -188,7 +188,7 @@ def filter_spectra(
             charge_int = int(str(charge_str).replace("+", "").replace("-", ""))
             if charge_str and "-" in str(charge_str):
                 charge_int = -abs(charge_int)
-        except Exception:
+        except (ValueError, TypeError):
             charge_int = None
         adduct_charge = extract_charge_from_adduct(adduct)
         # We'll keep only rows where both charges exist and match
@@ -218,7 +218,7 @@ def filter_spectra(
             adduct_charge = int(row["_adduct_charge"])
             spectrum_charge = int(row["_spectrum_charge"])
             return adduct_charge == spectrum_charge
-        except Exception:
+        except (KeyError, ValueError, TypeError):
             # If we can't parse both, reject spectrum
             return False
 
@@ -325,25 +325,7 @@ def filter_spectra(
         f"After min_signals_ratio: {df_step.shape[0]} spectra, {df_step.select(['inchi_aux', 'adduct']).unique().shape[0]} unique (inchi_aux, adduct)",
     )
 
-    # 9. Remove spectra that do not have the minimal explained intensity
-    df_step = df_step.filter(
-        pl.col("quality_explained_intensity").cast(pl.Float64, strict=False)
-        >= settings.min_explained_intensity,
-    )
-    print(
-        f"After min_explained_intensity: {df_step.shape[0]} spectra, {df_step.select(['inchi_aux', 'adduct']).unique().shape[0]} unique (inchi_aux, adduct)",
-    )
-
-    # 10. Remove spectra that do not have the minimal explained signals
-    df_step = df_step.filter(
-        pl.col("quality_explained_signals").cast(pl.Float64, strict=False)
-        >= settings.min_explained_signals,
-    )
-    print(
-        f"After min_explained_signals: {df_step.shape[0]} spectra, {df_step.select(['inchi_aux', 'adduct']).unique().shape[0]} unique (inchi_aux, adduct)",
-    )
-
-    # 11. For each (inchi_aux, adduct) pair, count unique modalities (collision_energy + fragmentation_method)
+    # 9. For each (inchi_aux, adduct) pair, count unique modalities (collision_energy + fragmentation_method)
     modality_expr = (
         pl.col("collision_energy").cast(pl.Utf8)
         + "|"

@@ -16,12 +16,20 @@ app = marimo.App(width="full")
 with app.setup:
     import os
     import re
+    import sys
     from dataclasses import dataclass, field
+    from pathlib import Path
 
     import selfies
     from rdkit import Chem
     from rdkit.Chem import Descriptors
     from simple_parsing import ArgumentParser
+
+    _NOTEBOOKS_DIR = Path(__file__).resolve().parent
+    if str(_NOTEBOOKS_DIR) not in sys.path:
+        sys.path.insert(0, str(_NOTEBOOKS_DIR))
+
+    from _mgf_common import read_text_fallback
 
     @dataclass
     class Settings:
@@ -69,7 +77,7 @@ with app.setup:
 
             if mo.running_in_notebook():
                 return Settings()
-        except Exception:
+        except ImportError:
             pass
         return parser.parse_args().settings
 
@@ -107,16 +115,6 @@ class SpectrumBlock:
         self.feature_line_idx = feature_line_idx
         self.smiles_line_idx = smiles_line_idx
         self.selfies_line_idx = selfies_line_idx
-
-
-@app.function
-def read_text_fallback(path: str) -> list[str]:
-    try:
-        with open(path, encoding="utf-8") as f:
-            return f.readlines()
-    except UnicodeDecodeError:
-        with open(path, encoding="latin-1") as f:
-            return f.readlines()
 
 
 @app.function
