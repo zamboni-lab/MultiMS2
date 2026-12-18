@@ -78,6 +78,13 @@ per_rule_ignores = { "DEP002" = [
 [tool.ty.rules]
 import-not-found = "ignore"
 
+[tool.uv]
+# Every chebai release (<=1.4.0) pins lightning==2.5.1, which is affected by
+# security advisories fixed in lightning 2.6.6. Override the pin; chebai's use
+# of lightning works with 2.6.x (a chebai Electra checkpoint saved with 2.5.1
+# loads and predicts under 2.6.6).
+override-dependencies = ["lightning>=2.6.6"]
+
 [tool.uv.extra-build-dependencies]
 torch-scatter = ["torch"]
 

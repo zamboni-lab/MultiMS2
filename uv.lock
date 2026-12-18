@@ -2,6 +2,9 @@ version = 1
 revision = 5
 requires-python = "==3.12.*"
 
+[manifest]
+overrides = [{ name = "lightning", specifier = ">=2.6.6" }]
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -1364,7 +1367,7 @@ wheels = [
 
 [[package]]
 name = "lightning"
-version = "2.5.1"
+version = "2.6.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fsspec", extra = ["http"] },
@@ -1377,9 +1380,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/39/53/21a834e03317d04cc3db7307d4c19af94c0db43b9001e8fabb8d150c5e69/lightning-2.5.1.tar.gz", hash = "sha256:aca88f8abf3fc38d8b40c1f82ce481f4379c2b181a6eeeb9217db0aba8e40736", size = 630918, upload-time = "2025-03-19T20:28:24.517Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/b8/fbf1469d917c3ed3b22e00ab3a852fb9a5f85b9dc7f7060eedc3449098e7/lightning-2.6.6.tar.gz", hash = "sha256:1c6329e241f8a85f29fedead89c1ee138b36caa08de60c260c6a7eaee81c8295", size = 659902, upload-time = "2026-09-10T09:41:03.009Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/eb/45f6629b92cb4ed38854d5b76f9f668ff58404a4b9ec1abefa98502afd98/lightning-2.5.1-py3-none-any.whl", hash = "sha256:512cbf9e80859f331b329536b2e2f90776e6f8a399048745bb4dabacc36e2850", size = 818892, upload-time = "2025-03-19T20:28:21.036Z" },
+    { url = "https://files.pythonhosted.org/packages/12/43/7da7fe42f254ce57777d1a86eece3f86d1b3329fc568d48e2bc16c8b7ebc/lightning-2.6.6-py3-none-any.whl", hash = "sha256:2bcbd6ee840071cd076c7dc9953d7ac1040df92f1c5fa76583aae644f037ab85", size = 849265, upload-time = "2026-09-10T09:41:00.882Z" },
 ]
 
 [[package]]
@@ -1687,7 +1690,7 @@ wheels = [
 [[package]]
 name = "msbuddy"
 version = "0.3.14"
-source = { git = "https://github.com/adafede/msbuddy#1b4acdb68479f0b210d921763991d08ef13ac5aa" }
+source = { git = "https://github.com/adafede/msbuddy?rev=1b4acdb68479f0b210d921763991d08ef13ac5aa#1b4acdb68479f0b210d921763991d08ef13ac5aa" }
 dependencies = [
     { name = "brain-isotopic-distribution" },
     { name = "chemparse" },
@@ -1822,7 +1825,7 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.11.1" },
     { name = "matplotlib-colors", specifier = ">=1.0.16" },
     { name = "molzip", specifier = ">=0.9.2" },
-    { name = "msbuddy", git = "https://github.com/adafede/msbuddy" },
+    { name = "msbuddy", git = "https://github.com/adafede/msbuddy?rev=1b4acdb68479f0b210d921763991d08ef13ac5aa" },
     { name = "numpy", specifier = ">=2.5.2" },
     { name = "pandas", specifier = ">=2.3.3" },
     { name = "polars", specifier = ">=1.43.2" },

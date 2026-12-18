@@ -17,6 +17,10 @@
 #     "torch-scatter>=2.1.2", # required by chebifier, needs `uv add torch-scatter --no-build-isolation`
 #     "tqdm==4.67.3",
 # ]
+#
+# [tool.uv]
+# # chebai pins lightning==2.5.1 (security advisories, fixed in 2.6.6)
+# override-dependencies = ["lightning>=2.6.6"]
 # ///
 
 import marimo
