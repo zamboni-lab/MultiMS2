@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/multims2-lockup-dark-transparent.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/multims2-lockup-light-transparent.svg">
+    <img alt="MultiMS2" src="docs/assets/multims2-lockup-light-transparent.svg" height="96">
+  </picture>
+</p>
+
 # MultiMS2: A Multi-Modal, Multi-Energy MS2 Spectral Library
 
 ## Overview

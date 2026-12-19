@@ -3,6 +3,7 @@
 # and compound names that are flagged as typos (e.g. ACN=acetonitrile, FO in
 # molecular formulae, chemical name suffixes split across lines).
 extend-exclude = [
+  "*.svg",
   ".mzmine/",
   "data/",
   "figures/",
