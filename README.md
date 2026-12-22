@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/multims2-lockup-dark-transparent.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/multims2-lockup-light-transparent.svg">
-    <img alt="MultiMS2" src="docs/assets/multims2-lockup-light-transparent.svg" height="96">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/docs/assets/multims2-lockup-dark-transparent.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/docs/assets/multims2-lockup-light-transparent.svg">
+    <img alt="MultiMS2" src="https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/docs/assets/multims2-lockup-light-transparent.svg" height="96">
   </picture>
 </p>
 
@@ -413,7 +413,7 @@ uv run python notebooks/viz_upset.py
 python3 notebooks/check_release.py --check-stats
 ```
 
-![](figures/upset_main.svg)
+![](https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/figures/upset_main.svg)
 
 Counts generated from `data/multims2_spectra.mgf` into [`data/stats.json`](data/stats.json):
 
@@ -429,15 +429,15 @@ uv run python notebooks/viz_msbuddy.py
 
 Note: raw intermediate `scratch/msbuddy/` outputs and `scratch/msbuddy_summary_results.tsv` are not committed in git due to repository size limits (`viz_msbuddy.py` supports regenerating directly from an archived `scratch/msbuddy_summary_results.tsv` and exports `scratch/msbuddy_group_stats.json`).
 
-![](figures/msbuddy_main.svg)
+![](https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/figures/msbuddy_main.svg)
 
-![](figures/msbuddy_supp_1.svg)
+![](https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/figures/msbuddy_supp_1.svg)
 
-![](figures/msbuddy_supp_2.svg)
+![](https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/figures/msbuddy_supp_2.svg)
 
 an additional TMAP visualization is also available (`viz_tmap.py` compares MultiMS2 against LIBGEN EAD/HCD/UVPD `.msp` and MassBank `MassBank.msp_NIST` at the 14-char InChIKey connectivity level when those scratch libraries are present):
 
-![](figures/tmap.svg)
+![](https://raw.githubusercontent.com/zamboni-lab/MultiMS2/main/figures/tmap.svg)
 
 <!--
 ```bash
